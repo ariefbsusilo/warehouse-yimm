@@ -4,8 +4,16 @@
   const BRIDGE='warehouse-dds3.pages.v1';
   const frame=document.getElementById('warehouse-frame');
   const status=document.getElementById('portal-status');
+  const loading=document.getElementById('portal-loading');
+  const fallback=document.getElementById('portal-fallback');
   const note=document.getElementById('portal-message');
   const direct=document.getElementById('direct-link');
+  function showFallback(message,allowDirect){
+    loading.hidden=true;
+    direct.hidden=!allowDirect;
+    fallback.hidden=false;
+    note.textContent=message;
+  }
   function getDeployment(value){
     try{
       const url=new URL(value);
@@ -23,12 +31,12 @@
     }
     return false;
   }
-  if(window.top!==window){note.textContent='Buka alamat portal Warehouse di tab utama untuk melanjutkan.';return;}
+  if(window.top!==window){showFallback('Buka alamat portal Warehouse di tab utama untuk melanjutkan.');return;}
   const url=getDeployment(window.WAREHOUSE_EXEC_URL);
-  if(!url){note.textContent='Portal sedang disiapkan. Hubungi pengelola Warehouse untuk akses dashboard.';return;}
-  direct.href=url.href;direct.hidden=false;
-  if(location.origin!==ORIGIN){note.textContent='Dashboard tertanam tersedia di warehouse.yimmyogya.my.id. Anda bisa membuka Apps Script dari sini.';return;}
-  if(!window.crypto||!window.crypto.getRandomValues){note.textContent='Koneksi portal belum siap. Buka dashboard langsung di Apps Script.';return;}
+  if(!url){showFallback('Portal sedang disiapkan. Hubungi pengelola Warehouse untuk akses dashboard.');return;}
+  direct.href=url.href;
+  if(location.origin!==ORIGIN){showFallback('Dashboard tertanam tersedia di warehouse.yimmyogya.my.id. Anda bisa membuka Apps Script dari sini.',true);return;}
+  if(!window.crypto||!window.crypto.getRandomValues){showFallback('Koneksi portal belum siap. Buka dashboard langsung di Apps Script.',true);return;}
   const channel=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
   const appOrigin=/^https:\/\/(?:script\.google\.com|script\.googleusercontent\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/;
   const granted=new WeakSet();
@@ -44,7 +52,8 @@
       frame.removeAttribute('aria-hidden');frame.removeAttribute('tabindex');
     }
   });
-  timeout=setTimeout(()=>{note.textContent='Dashboard belum tampil. Anda bisa melanjutkan lewat Apps Script.';},12000);
+  loading.hidden=false;
+  timeout=setTimeout(()=>showFallback('Dashboard belum tampil. Anda bisa melanjutkan lewat Apps Script.',true),12000);
   url.searchParams.set('whPagesChannel',channel);
   frame.src=url.href;
 })();

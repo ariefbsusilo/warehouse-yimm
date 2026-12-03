@@ -1,13 +1,13 @@
-:root { color-scheme:dark; --bg:#0b1423; --panel:#152236; --ink:#edf2fa; --muted:#aebed2; --accent:#aac8f6; --line:#2f4058 }
+:root { color-scheme:dark; --bg:#0b1423; --ink:#edf2fa; --muted:#aebed2; --accent:#aac8f6; --line:#2f4058 }
 * { box-sizing:border-box }
 body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif }
 [hidden] { display:none!important }
 .portal-status { display:grid; place-items:center; min-height:100vh; min-height:100dvh; padding:18px }
-.portal-card { width:min(100%,390px); padding:26px; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 18px 45px #070e1b80 }
-.brand { display:grid; place-items:center; width:42px; height:42px; background:#233d60; border:1px solid #456182; border-radius:10px; color:var(--accent) }
-.brand svg { width:24px; height:24px }
-.eyebrow { margin:17px 0 6px; color:var(--accent); font-size:10px; font-weight:740; letter-spacing:.16em }
-h1 { margin:0; font-size:26px; letter-spacing:-.03em; line-height:1.17 }
+.portal-loading { width:min(264px,68vw); height:5px; overflow:hidden; border-radius:999px; background:var(--line) }
+.portal-loading::after { content:""; display:block; width:42%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#668fd6,var(--accent)); animation:warehouse-loading 1.35s ease-in-out infinite }
+@keyframes warehouse-loading { from { transform:translateX(-100%) } to { transform:translateX(240%) } }
+@media (prefers-reduced-motion:reduce) { .portal-loading::after { animation:none; transform:translateX(69%) } }
+.portal-fallback { width:min(100%,390px); text-align:center }
 p { margin:9px 0; color:var(--muted) }
 a { display:inline-flex; align-items:center; gap:7px; margin-top:10px; padding:7px 10px; border:1px solid var(--line); border-radius:7px; color:var(--accent); text-decoration:none; font-size:12px; font-weight:650 }
 a:hover { background:#233d60 }
