@@ -1,0 +1,75 @@
+name: Deploy Warehouse Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: warehouse-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Checkout portal
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Validate Apps Script URL and stage public files
+        env:
+          WAREHOUSE_EXEC_URL: ${{ vars.WAREHOUSE_EXEC_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+
+          const varUrl = (process.env.WAREHOUSE_EXEC_URL || '').trim();
+          const config = readFileSync('config.js', 'utf8');
+          const fileUrl = config.match(/^\s*window\.WAREHOUSE_EXEC_URL\s*=\s*(['"])([^'"\r\n]*)\1\s*;/m)?.[2]?.trim();
+          const raw = varUrl || fileUrl;
+          if (!raw) throw new Error('Isi WAREHOUSE_EXEC_URL di config.js atau repository variable.');
+
+          let url;
+          try { url = new URL(raw); } catch { throw new Error('URL Warehouse tidak valid.'); }
+          const execPath = /^\/(?:macros|a\/macros\/[a-z0-9.-]+)\/s\/[A-Za-z0-9_-]+\/exec\/?$/;
+          if (url.origin !== 'https://script.google.com' || url.username || url.password || url.search || url.hash || !execPath.test(url.pathname)) {
+            throw new Error('Gunakan URL Web app Apps Script berakhiran /exec tanpa parameter.');
+          }
+          url.pathname = url.pathname.replace(/\/$/, '');
+
+          rmSync('_site', {recursive: true, force: true});
+          mkdirSync('_site');
+          for (const file of ['index.html', 'portal.js', 'portal.css']) copyFileSync(file, '_site/' + file);
+          writeFileSync('_site/config.js', 'window.WAREHOUSE_EXEC_URL = ' + JSON.stringify(url.href) + ';\n');
+          NODE
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
